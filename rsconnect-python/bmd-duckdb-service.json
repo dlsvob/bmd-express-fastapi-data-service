@@ -1,0 +1,12 @@
+{
+    "https://rstudio.niehs.nih.gov": {
+        "server_url": "https://rstudio.niehs.nih.gov",
+        "filename": "/Users/svobodadl/Dev/Projects/BMD-Express-Plus_combined/bmd-duckdb-service",
+        "app_url": "https://rstudio.niehs.nih.gov/content/885761f9-8115-41a8-ab3e-f05da3069524/",
+        "app_id": "885761f9-8115-41a8-ab3e-f05da3069524",
+        "app_guid": "885761f9-8115-41a8-ab3e-f05da3069524",
+        "title": "BMD Express Data Service",
+        "app_mode": "python-fastapi",
+        "app_store_version": 1
+    }
+}

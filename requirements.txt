@@ -1,0 +1,8 @@
+fastapi==0.115.*
+uvicorn==0.30.*
+duckdb==1.1.*
+pyarrow==17.*
+pins==0.8.*
+python-multipart==0.0.9
+pydantic==2.10.*
+pydantic-settings==2.6.*
