@@ -6,3 +6,4 @@ pins==0.8.*
 python-multipart==0.0.9
 pydantic==2.10.*
 pydantic-settings==2.6.*
+cryptography==44.*

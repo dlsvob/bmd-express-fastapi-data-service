@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     # Filesystem data path (for Dokku storage mount)
     DATA_PATH: str = './data'  # Default to local ./data directory (override with env var)
 
+    # Query encryption key (Fernet key for encrypting query parameters)
+    # Generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    QUERY_ENCRYPTION_KEY: Optional[str] = None
+
     # Posit Connect will handle most environment configuration
     class Config:
         env_file = ".env"
