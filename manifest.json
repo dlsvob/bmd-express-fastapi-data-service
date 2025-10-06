@@ -1,35 +1,92 @@
 {
   "version": 1,
+  "locale": "en_US.UTF-8",
   "metadata": {
     "appmode": "python-fastapi",
-    "entrypoint": "app:app"
+    "entrypoint": "app"
   },
   "python": {
-    "version": "3.11",
+    "version": "3.12.11",
     "package_manager": {
       "name": "pip",
-      "version": "24.0"
-    },
-    "packages": {
-      "fastapi": "0.115.*",
-      "uvicorn": "0.30.*",
-      "duckdb": "1.1.*",
-      "pyarrow": "17.*",
-      "pins": "0.8.*",
-      "python-multipart": "0.0.9",
-      "pydantic": "2.10.*",
-      "pydantic-settings": "2.6.*"
+      "version": "25.2",
+      "package_file": "requirements.txt"
+    }
+  },
+  "environment": {
+    "python": {
+      "requires": "~=3.12.0"
     }
   },
   "files": {
+    "requirements.txt": {
+      "checksum": "0dcb9e72f1131001e279526ece7f8620"
+    },
+    ".env.example": {
+      "checksum": "ac4878c8d5278d401ecb677392d1e767"
+    },
+    ".python-version": {
+      "checksum": "a2bf67683e2950dfa2205ae8f12469f9"
+    },
+    "README.md": {
+      "checksum": "6b50abcdebe8432af30aac1c3d13b2d6"
+    },
     "app.py": {
-      "checksum": "auto"
+      "checksum": "f893be7b2c4440430bc3c14763e15668"
     },
     "main.py": {
-      "checksum": "auto"
+      "checksum": "078db7435a6fe9f7dcc201eda5306916"
+    },
+    "main_original.py": {
+      "checksum": "11540d1a5a959776eb27395056f32679"
+    },
+    "models/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "models/responses.py": {
+      "checksum": "7540d946b6c32b5501219bff56a7ed34"
+    },
+    "routers/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "routers/database.py": {
+      "checksum": "4da3a2345463a62ce175292312f63024"
+    },
+    "routers/health.py": {
+      "checksum": "cd89b9b916b6022630e30270aa3a01ae"
+    },
+    "routers/metadata.py": {
+      "checksum": "7708163a26c1fccb4a44ecb9368f6654"
+    },
+    "routers/pins.py": {
+      "checksum": "a9318c05c8cd80017094423fc59463a5"
+    },
+    "routers/query.py": {
+      "checksum": "918a25b568bd7c4c8b98cc9176acc2e3"
+    },
+    "services/__init__.py": {
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "services/db_service.py": {
+      "checksum": "7376f6183e3b480380e32438cd63fd6b"
+    },
+    "services/metadata_service.py": {
+      "checksum": "7ae9dfb117e68dd817157c005041f356"
+    },
+    "services/pin_service.py": {
+      "checksum": "eb5d5a4b2ac617f44dd95ca74274e4a2"
+    },
+    "services/project_metadata_service.py": {
+      "checksum": "30bc8355c4256c4f1c2629b1856dedca"
     },
     "settings.py": {
-      "checksum": "auto"
+      "checksum": "265ade964e9a57e3d013a343a94ff5b5"
+    },
+    "test_client.py": {
+      "checksum": "1fea1503b4f1832402acb1305dc0ad33"
+    },
+    "test_deployed_service.py": {
+      "checksum": "d7e2dd0e98c6678b75fd53d02824d615"
     }
   }
 }

@@ -1,0 +1,12 @@
+{
+    "https://rstudio.niehs.nih.gov": {
+        "server_url": "https://rstudio.niehs.nih.gov",
+        "filename": "/Users/svobodadl/Dev/Projects/BMD-Express-Plus_combined/bmd-express-fastapi-data-service",
+        "app_url": "https://rstudio.niehs.nih.gov/content/1a6ffc66-340c-4bc2-8837-aa40f1992cff/",
+        "app_id": "1a6ffc66-340c-4bc2-8837-aa40f1992cff",
+        "app_guid": "1a6ffc66-340c-4bc2-8837-aa40f1992cff",
+        "title": "bmd-express-fastapi-data-service",
+        "app_mode": "python-fastapi",
+        "app_store_version": 1
+    }
+}
