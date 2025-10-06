@@ -7,11 +7,13 @@ A FastAPI service that provides HTTP/Arrow access to DuckDB files stored as pins
 - **Dual Access Modes**:
   - **PIN Mode**: Automatically discover and connect to DuckDB files uploaded as pins in Posit Connect
   - **Filesystem Mode**: Direct access to DuckDB/parquet files from mounted storage (Dokku, Docker volumes, etc.)
+- **File Upload API**: Upload parquet files directly via HTTP multipart forms
 - **Arrow Streaming**: High-performance columnar data transfer using Apache Arrow IPC
 - **Read-Only Safety**: Only SELECT queries allowed, read-only database connections
 - **Multi-Format Output**: Both Arrow streams and JSON responses supported
 - **Database Exploration**: Schema inspection, table sampling, and validation tools
 - **Parquet Support**: Create in-memory DuckDB from individual parquet files with automatic table mapping
+- **File Management**: Upload, validate, and delete parquet files via REST API
 
 ## API Endpoints
 
@@ -32,6 +34,13 @@ A FastAPI service that provides HTTP/Arrow access to DuckDB files stored as pins
 - `GET /disconnect` - Disconnect from current database
 - `GET /connect/info` - Get current connection information
 
+### File Upload (Filesystem Mode)
+- `POST /upload/{project_name}/file` - Upload single parquet file
+- `POST /upload/{project_name}/files` - Upload multiple parquet files
+- `POST /upload/{project_name}/validate-file` - Validate file without saving
+- `DELETE /upload/{project_name}/file/{filename}` - Delete a file
+- `DELETE /upload/{project_name}` - Delete entire project
+
 ### Database Exploration
 - `GET /tables` - List tables in connected database
 - `GET /schema/{table_name}` - Get table schema
@@ -51,25 +60,37 @@ A FastAPI service that provides HTTP/Arrow access to DuckDB files stored as pins
 
 ## Usage Examples
 
-### 1. List Available Pins
+### Upload and Query Workflow (Filesystem Mode)
+
 ```bash
+# 1. Upload parquet files
+curl -X POST "http://localhost:8000/upload/my-study/file" \
+  -F "file=@bmdexpress_probes_1.parquet"
+
+# 2. Connect to project
+curl -X POST "http://localhost:8000/projects/my-study/connect"
+
+# 3. Query data
+curl -X POST "http://localhost:8000/query/json" \
+  -H "Content-Type: application/json" \
+  -d '{"sql": "SELECT * FROM probes LIMIT 10"}'
+```
+
+### PIN Mode Workflow (Posit Connect)
+
+```bash
+# 1. List available pins
 curl "https://connect.example.com/content/your-app/pins"
-```
 
-### 2. Connect to a Pin
-```bash
+# 2. Connect to a pin
 curl -X POST "https://connect.example.com/content/your-app/connect/pin/my-bmd-data"
-```
 
-### 3. Query with Arrow Response
-```bash
+# 3. Query with Arrow response
 curl -X POST "https://connect.example.com/content/your-app/query" \
   -H "Content-Type: application/json" \
   -d '{"sql": "SELECT * FROM category_analysis_results LIMIT 100"}'
-```
 
-### 4. Query with JSON Response
-```bash
+# 4. Query with JSON response
 curl "https://connect.example.com/content/your-app/query/json?sql=SELECT COUNT(*) FROM datasets"
 ```
 
@@ -82,10 +103,17 @@ curl "https://connect.example.com/content/your-app/query/json?sql=SELECT COUNT(*
 4. **Query**: Execute SQL queries and get results via Arrow streams or JSON
 
 ### Filesystem Mode (Dokku/Docker)
-1. **Upload Data**: Copy DuckDB or parquet files to mounted storage
+
+**Option A: Upload via API**
+1. **Upload Files**: POST parquet files to `/upload/{project_name}/file`
+2. **Connect**: POST to `/projects/{project_name}/connect`
+3. **Query**: Execute SQL queries
+
+**Option B: Manual File Copy**
+1. **Copy Files**: Copy DuckDB or parquet files to mounted storage
 2. **Organize**: Structure as `/data/project-name/*.{duckdb,parquet}`
 3. **Connect**: POST to `/projects/{project_name}/connect`
-4. **Query**: Execute SQL queries (same as PIN mode)
+4. **Query**: Execute SQL queries
 
 ## Data Requirements
 
@@ -131,9 +159,11 @@ table = reader.read_all()
    dokku config:set app DATA_MODE=filesystem DATA_PATH=/storage/data
    ```
 3. Deploy: `git push dokku main`
-4. Upload data to `/var/lib/dokku/data/storage/app-data/`
+4. Upload data via API or copy to `/var/lib/dokku/data/storage/app-data/`
 
 See [DOKKU_MIGRATION.md](DOKKU_MIGRATION.md) for detailed Dokku setup instructions.
+
+See [UPLOAD_API.md](UPLOAD_API.md) for detailed upload API documentation.
 
 ## Security
 
