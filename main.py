@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from settings import settings
 
 # Import routers
-from routers import health, pins, database, query, metadata, projects, upload, encrypted_query
+from routers import health, pins, database, query, metadata, projects, upload, project_hierarchy
 
 app = FastAPI(
     title="BMD Express DuckDB Data Service",
@@ -26,9 +26,9 @@ app.include_router(pins.router)
 app.include_router(projects.router)  # Filesystem-based access
 app.include_router(upload.router)    # File upload
 app.include_router(database.router)
-app.include_router(query.router)
+app.include_router(query.router)     # Encrypted query endpoints
 app.include_router(metadata.router)
-app.include_router(encrypted_query.router)  # Encrypted query endpoints
+app.include_router(project_hierarchy.router)  # Project hierarchy tree
 
 # Legacy endpoints for backwards compatibility - redirect to new endpoints
 @app.get("/tables")
