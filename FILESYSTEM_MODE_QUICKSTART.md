@@ -7,24 +7,38 @@ The service now reads parquet files **directly from disk** instead of requiring 
 ## Quick Setup (Dokku)
 
 ```bash
-# 1. Create storage mount
-dokku storage:mount bmd-express /var/lib/dokku/data/storage/bmd-data:/storage/data
+# 1. Create storage mount (container sees it as /data)
+dokku storage:mount bmd-express /var/lib/dokku/data/storage/bmd-data:/data
 
-# 2. Set environment
-dokku config:set bmd-express DATA_MODE=filesystem DATA_PATH=/storage/data
+# 2. Set environment (DATA_PATH must match container path)
+dokku config:set bmd-express DATA_MODE=filesystem DATA_PATH=/data
 
 # 3. Deploy
 git push dokku main
 
-# 4. Upload data (on server)
+# 4. Upload data via API (recommended)
+curl -X POST "https://your-app.dokku.me/upload/my-project/file" \
+  -F "file=@bmdexpress_probes_1.parquet"
+
+# OR upload data on server (alternative)
 sudo mkdir -p /var/lib/dokku/data/storage/bmd-data/my-project
 sudo cp *.parquet /var/lib/dokku/data/storage/bmd-data/my-project/
 ```
 
 ## Directory Structure
 
+**Inside container (what the app sees):**
 ```
-/storage/data/
+/data/
+└── my-project/
+    ├── bmdexpress_probes_1.parquet
+    ├── bmdexpress_doseResponseExperiments_1.parquet
+    └── bmdexpress_bmdResults_1.parquet
+```
+
+**On Dokku host (actual filesystem):**
+```
+/var/lib/dokku/data/storage/bmd-data/
 └── my-project/
     ├── bmdexpress_probes_1.parquet
     ├── bmdexpress_doseResponseExperiments_1.parquet
@@ -72,7 +86,7 @@ Examples:
 ```bash
 # Required
 DATA_MODE=filesystem
-DATA_PATH=/storage/data
+DATA_PATH=/data  # Must match the container path from storage mount
 
 # Optional
 MAX_QUERY_TIME=300
@@ -80,6 +94,8 @@ MAX_ROWS=1000000
 ARROW_BATCH_SIZE=50000
 DEBUG=false
 ```
+
+**Important:** `DATA_PATH` must match the **container path** (second part of storage mount), not the host path.
 
 ## Testing Your Setup
 

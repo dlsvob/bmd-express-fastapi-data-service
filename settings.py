@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     DATA_MODE: str = 'filesystem'  # Default to filesystem for Dokku
 
     # Filesystem data path (for Dokku storage mount)
-    DATA_PATH: str = '/storage/data'  # Dokku persistent storage mount point
+    DATA_PATH: str = './data'  # Default to local ./data directory (override with env var)
 
     # Posit Connect will handle most environment configuration
     class Config:

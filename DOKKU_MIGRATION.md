@@ -52,20 +52,25 @@ The service now supports **two modes** of data access:
 
 ```bash
 # On Dokku server
+# The mount name is 'data' - this will be accessible inside container at /data
 dokku storage:ensure-directory bmd-express-data
-dokku storage:mount bmd-express-service /var/lib/dokku/data/storage/bmd-express-data:/storage/data
+dokku storage:mount bmd-express-service /var/lib/dokku/data/storage/bmd-express-data:/data
 ```
+
+**Important:** The second path in the mount command (`/data`) is what the app sees inside the container.
 
 ### 2. Set Environment Variables
 
 ```bash
 dokku config:set bmd-express-service \
   DATA_MODE=filesystem \
-  DATA_PATH=/storage/data \
+  DATA_PATH=/data \
   MAX_QUERY_TIME=300 \
   MAX_ROWS=1000000 \
   ARROW_BATCH_SIZE=50000
 ```
+
+**Note:** `DATA_PATH=/data` must match the container path from your storage mount.
 
 ### 3. Deploy Service
 
@@ -79,8 +84,9 @@ git push dokku main
 
 Your Dokku storage should be organized as:
 
+**On the Dokku host:**
 ```
-/storage/data/
+/var/lib/dokku/data/storage/bmd-express-data/
 ├── project-name-1/
 │   ├── data.duckdb                           # Option 1: Single DuckDB file
 │   └── ...
@@ -89,6 +95,17 @@ Your Dokku storage should be organized as:
 │   ├── bmdexpress_doseResponseExperiments_*.parquet
 │   ├── bmdexpress_probes_*.parquet
 │   └── ...
+└── project-name-3/
+    └── ...
+```
+
+**Inside the container (what the app sees):**
+```
+/data/
+├── project-name-1/
+│   └── data.duckdb
+├── project-name-2/
+│   └── *.parquet files
 └── project-name-3/
     └── ...
 ```
@@ -218,17 +235,32 @@ After connecting (via PIN or filesystem), these work identically:
 
 ## Uploading Data to Dokku
 
-### Method 1: SCP/rsync
+### Method 1: Upload API (Recommended)
 
 ```bash
-# From your local machine
+# Upload parquet files directly via HTTP
+curl -X POST "https://your-app.dokku.me/upload/my-project/file" \
+  -F "file=@bmdexpress_probes_1.parquet"
+
+# Or upload multiple files at once
+curl -X POST "https://your-app.dokku.me/upload/my-project/files" \
+  -F "files=@bmdexpress_probes_1.parquet" \
+  -F "files=@bmdexpress_bmdResults_1.parquet"
+```
+
+See [UPLOAD_API.md](UPLOAD_API.md) for complete upload API documentation.
+
+### Method 2: SCP/rsync
+
+```bash
+# From your local machine to Dokku host
 scp -r ./my-bmd-data/ dokku@your-server:/var/lib/dokku/data/storage/bmd-express-data/
 
 # Or with rsync
 rsync -avz ./my-bmd-data/ dokku@your-server:/var/lib/dokku/data/storage/bmd-express-data/my-bmd-data/
 ```
 
-### Method 2: Docker Volume
+### Method 3: Direct Copy on Server
 
 ```bash
 # SSH to Dokku server
@@ -236,11 +268,10 @@ ssh dokku@your-server
 
 # Copy files into the mounted directory
 sudo cp -r /tmp/my-bmd-data /var/lib/dokku/data/storage/bmd-express-data/
+
+# Fix permissions if needed
+sudo chown -R dokku:dokku /var/lib/dokku/data/storage/bmd-express-data/
 ```
-
-### Method 3: Upload Service (Future)
-
-The metadata service (`/metadata/*`) could be extended to accept file uploads directly via the API.
 
 ## Testing the Migration
 

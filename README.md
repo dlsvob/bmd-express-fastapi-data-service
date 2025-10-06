@@ -161,9 +161,11 @@ table = reader.read_all()
 3. Deploy: `git push dokku main`
 4. Upload data via API or copy to `/var/lib/dokku/data/storage/app-data/`
 
-See [DOKKU_MIGRATION.md](DOKKU_MIGRATION.md) for detailed Dokku setup instructions.
-
-See [UPLOAD_API.md](UPLOAD_API.md) for detailed upload API documentation.
+**Additional Documentation:**
+- [DOKKU_MIGRATION.md](DOKKU_MIGRATION.md) - Detailed Dokku setup instructions
+- [UPLOAD_API.md](UPLOAD_API.md) - Upload API documentation
+- [FILESYSTEM_MODE_QUICKSTART.md](FILESYSTEM_MODE_QUICKSTART.md) - Quick reference
+- [TROUBLESHOOTING.md](TROUBLESHOOTING.md) - Common issues and solutions
 
 ## Security
 
