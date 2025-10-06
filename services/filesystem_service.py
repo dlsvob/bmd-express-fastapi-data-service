@@ -276,23 +276,10 @@ class FilesystemService:
         """
         Extract table name from parquet filename.
 
-        Supports patterns:
-        - bmdexpress_TABLENAME_*.parquet
-        - TABLENAME.parquet
+        Simply uses the filename without .parquet extension as the table name.
         """
-        # Remove .parquet extension
-        base = filename.replace('.parquet', '')
-
-        # Handle bmdexpress_ prefix
-        if base.startswith('bmdexpress_'):
-            parts = base.replace('bmdexpress_', '').split('_')
-            if parts:
-                table_name = parts[0]
-                # Convert camelCase to snake_case
-                return self._camel_to_snake(table_name)
-
-        # Simple case: just the filename
-        return self._camel_to_snake(base)
+        # Remove .parquet extension - that's it!
+        return filename.replace('.parquet', '')
 
     def _camel_to_snake(self, name: str) -> str:
         """Convert camelCase to snake_case"""
