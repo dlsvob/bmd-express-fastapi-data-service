@@ -2,10 +2,14 @@ from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 from typing import List, Dict, Any, Optional
 import duckdb
+import pyarrow as pa
 import pyarrow.ipc as ipc
+import pyarrow.parquet as pq
 from io import BytesIO
 import os
+import glob
 from services.pin_service import PinService
+from services.filesystem_service import FilesystemService
 
 
 class DatabaseService:
@@ -15,7 +19,10 @@ class DatabaseService:
         # Global state for database connection
         self.conn: Optional[duckdb.DuckDBPyConnection] = None
         self.current_pin_name: Optional[str] = None
+        self.current_project_name: Optional[str] = None
         self.current_db_path: Optional[str] = None
+        self.current_mode: Optional[str] = None  # 'pin' or 'filesystem'
+        self.parquet_files: Dict[str, str] = {}  # table_name -> file_path mapping
 
     def connect_to_pin(self, pin_name: str) -> Dict[str, Any]:
         """Connect to a DuckDB file from a pin"""
@@ -30,7 +37,10 @@ class DatabaseService:
             # Connect to DuckDB file (read-only for safety)
             self.conn = duckdb.connect(duckdb_file, read_only=True)
             self.current_pin_name = pin_name
+            self.current_project_name = None
             self.current_db_path = duckdb_file
+            self.current_mode = 'pin'
+            self.parquet_files = {}
 
             # Get basic info about the database
             tables_result = self.conn.execute("SHOW TABLES").fetchall()
@@ -38,6 +48,7 @@ class DatabaseService:
 
             return {
                 "connected": True,
+                "mode": "pin",
                 "pin_name": pin_name,
                 "database_path": duckdb_file,
                 "table_count": table_count,
@@ -49,28 +60,124 @@ class DatabaseService:
         except Exception as e:
             raise HTTPException(500, f"Failed to connect to pin {pin_name}: {str(e)}")
 
+    def connect_to_project(self, project_name: str) -> Dict[str, Any]:
+        """Connect to a project from the filesystem (Dokku storage mount)"""
+        try:
+            fs_service = FilesystemService()
+
+            # Validate project exists
+            validation = fs_service.validate_project(project_name)
+            if not validation['valid']:
+                raise HTTPException(404, validation['message'])
+
+            # Close existing connection
+            if self.conn:
+                self.conn.close()
+
+            # Try to find a DuckDB file first
+            try:
+                duckdb_file = fs_service.get_duckdb_path(project_name)
+
+                # Connect to DuckDB file (read-only for safety)
+                self.conn = duckdb.connect(duckdb_file, read_only=True)
+                self.current_project_name = project_name
+                self.current_pin_name = None
+                self.current_db_path = duckdb_file
+                self.current_mode = 'filesystem_duckdb'
+                self.parquet_files = {}
+
+                # Get basic info about the database
+                tables_result = self.conn.execute("SHOW TABLES").fetchall()
+                table_count = len(tables_result)
+
+                return {
+                    "connected": True,
+                    "mode": "filesystem_duckdb",
+                    "project_name": project_name,
+                    "database_path": duckdb_file,
+                    "table_count": table_count,
+                    "tables": [row[0] for row in tables_result[:10]]
+                }
+
+            except HTTPException as e:
+                # No DuckDB file - try parquet files
+                if e.status_code == 404:
+                    parquet_files = fs_service.get_parquet_files(project_name)
+
+                    if not parquet_files:
+                        raise HTTPException(404, f"No DuckDB or parquet files found in project '{project_name}'")
+
+                    # Create an in-memory DuckDB connection
+                    self.conn = duckdb.connect(':memory:', read_only=False)
+                    self.current_project_name = project_name
+                    self.current_pin_name = None
+                    self.current_db_path = None
+                    self.current_mode = 'filesystem_parquet'
+
+                    # Map parquet files to table names and register them
+                    self.parquet_files = {}
+                    tables_created = []
+
+                    for parquet_path in parquet_files:
+                        filename = os.path.basename(parquet_path)
+                        table_name = fs_service._extract_table_name_from_filename(filename)
+
+                        # Store the mapping
+                        self.parquet_files[table_name] = parquet_path
+
+                        # Create a view in DuckDB that reads from the parquet file
+                        self.conn.execute(f"CREATE VIEW {table_name} AS SELECT * FROM read_parquet('{parquet_path}')")
+                        tables_created.append(table_name)
+
+                    return {
+                        "connected": True,
+                        "mode": "filesystem_parquet",
+                        "project_name": project_name,
+                        "database_path": None,
+                        "parquet_count": len(parquet_files),
+                        "table_count": len(tables_created),
+                        "tables": tables_created[:10]
+                    }
+                else:
+                    raise
+
+        except duckdb.Error as e:
+            raise HTTPException(500, f"DuckDB error connecting to project {project_name}: {str(e)}")
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(500, f"Failed to connect to project {project_name}: {str(e)}")
+
     def disconnect(self) -> Dict[str, str]:
         """Disconnect from current database"""
         if self.conn:
             self.conn.close()
             self.conn = None
 
-        pin_name = self.current_pin_name
+        mode = self.current_mode
+        identifier = self.current_pin_name or self.current_project_name
+
         self.current_pin_name = None
+        self.current_project_name = None
         self.current_db_path = None
+        self.current_mode = None
+        self.parquet_files = {}
 
         return {
             "status": "disconnected",
-            "message": f"Disconnected from pin: {pin_name}" if pin_name else "No connection to disconnect"
+            "message": f"Disconnected from {mode}: {identifier}" if identifier else "No connection to disconnect"
         }
 
     def get_connection_info(self) -> Dict[str, Any]:
         """Get current connection information"""
         return {
             "connected": self.conn is not None,
+            "mode": self.current_mode,
             "pin_name": self.current_pin_name,
+            "project_name": self.current_project_name,
             "database_path": self.current_db_path,
-            "tables_count": len(self.get_tables()) if self.conn else 0
+            "tables_count": len(self.get_tables()) if self.conn else 0,
+            "parquet_files_count": len(self.parquet_files)
         }
 
     def get_tables(self) -> List[Dict[str, str]]:

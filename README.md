@@ -1,22 +1,36 @@
-# BMD Express DuckDB Pin Service
+# BMD Express DuckDB Data Service
 
-A FastAPI service that provides HTTP/Arrow access to DuckDB files stored as pins in Posit Connect.
+A FastAPI service that provides HTTP/Arrow access to DuckDB files stored as pins in Posit Connect **or** directly from filesystem (Dokku storage mounts).
 
 ## Features
 
-- **Pins Integration**: Automatically discover and connect to DuckDB files uploaded as pins
+- **Dual Access Modes**:
+  - **PIN Mode**: Automatically discover and connect to DuckDB files uploaded as pins in Posit Connect
+  - **Filesystem Mode**: Direct access to DuckDB/parquet files from mounted storage (Dokku, Docker volumes, etc.)
 - **Arrow Streaming**: High-performance columnar data transfer using Apache Arrow IPC
 - **Read-Only Safety**: Only SELECT queries allowed, read-only database connections
 - **Multi-Format Output**: Both Arrow streams and JSON responses supported
 - **Database Exploration**: Schema inspection, table sampling, and validation tools
+- **Parquet Support**: Create in-memory DuckDB from individual parquet files with automatic table mapping
 
 ## API Endpoints
 
-### Connection Management
+### Connection Management (PIN Mode)
 - `GET /pins` - List available DuckDB pins
 - `POST /connect/pin/{pin_name}` - Connect to a DuckDB file from a pin
-- `GET /disconnect` - Disconnect from current database
 - `GET /pin/{pin_name}/info` - Get detailed info about a pin
+- `GET /pin/{pin_name}/validate` - Validate pin contains usable DuckDB
+
+### Connection Management (Filesystem Mode)
+- `GET /projects` - List available projects (directories)
+- `POST /projects/{project_name}/connect` - Connect to a project from filesystem
+- `GET /projects/{project_name}/info` - Get detailed info about a project
+- `GET /projects/{project_name}/validate` - Validate project structure
+- `GET /projects/{project_name}/table-names` - Get table names without connecting
+
+### Common Endpoints (Both Modes)
+- `GET /disconnect` - Disconnect from current database
+- `GET /connect/info` - Get current connection information
 
 ### Database Exploration
 - `GET /tables` - List tables in connected database
@@ -61,16 +75,29 @@ curl "https://connect.example.com/content/your-app/query/json?sql=SELECT COUNT(*
 
 ## User Workflow
 
+### PIN Mode (Posit Connect)
 1. **Upload DuckDB File**: Upload your `.duckdb` file as a pin in Posit Connect
 2. **Connect**: Use the service to connect to your pinned database
 3. **Explore**: Use schema and sampling endpoints to understand your data
 4. **Query**: Execute SQL queries and get results via Arrow streams or JSON
 
-## Pin Requirements
+### Filesystem Mode (Dokku/Docker)
+1. **Upload Data**: Copy DuckDB or parquet files to mounted storage
+2. **Organize**: Structure as `/data/project-name/*.{duckdb,parquet}`
+3. **Connect**: POST to `/projects/{project_name}/connect`
+4. **Query**: Execute SQL queries (same as PIN mode)
 
+## Data Requirements
+
+### PIN Mode
 - Pin must contain a `.duckdb` file (can be in root or subdirectory)
 - DuckDB file must be valid and readable
-- Use the `/validate/pin/{pin_name}` endpoint to check before connecting
+- Use the `/pin/{pin_name}/validate` endpoint to check before connecting
+
+### Filesystem Mode
+- Project directory must contain `.duckdb` OR `.parquet` files
+- Parquet naming: `bmdexpress_TABLENAME_*.parquet` or `TABLENAME.parquet`
+- Use the `/projects/{project_name}/validate` endpoint to check before connecting
 
 ## Arrow Integration
 
@@ -91,9 +118,22 @@ table = reader.read_all()
 
 ## Deployment
 
+### Posit Connect (PIN Mode)
 1. Install dependencies: `pip install -r requirements.txt`
-2. Deploy to Posit Connect (the service will auto-discover pins)
-3. Set any environment variables in Connect UI if needed
+2. Set `DATA_MODE=pin` in environment
+3. Deploy to Posit Connect (the service will auto-discover pins)
+4. Set any environment variables in Connect UI if needed
+
+### Dokku (Filesystem Mode)
+1. Create storage mount: `dokku storage:mount app /var/lib/dokku/data/storage/app-data:/storage/data`
+2. Set environment variables:
+   ```bash
+   dokku config:set app DATA_MODE=filesystem DATA_PATH=/storage/data
+   ```
+3. Deploy: `git push dokku main`
+4. Upload data to `/var/lib/dokku/data/storage/app-data/`
+
+See [DOKKU_MIGRATION.md](DOKKU_MIGRATION.md) for detailed Dokku setup instructions.
 
 ## Security
 

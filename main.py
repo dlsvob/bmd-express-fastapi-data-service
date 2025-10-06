@@ -3,12 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from settings import settings
 
 # Import routers
-from routers import health, pins, database, query, metadata
+from routers import health, pins, database, query, metadata, projects
 
 app = FastAPI(
-    title="BMD Express DuckDB Pin Service",
-    description="Access DuckDB files from Posit Connect pins with Arrow streaming",
-    version="1.0.0"
+    title="BMD Express DuckDB Data Service",
+    description="Access DuckDB files from Posit Connect pins or filesystem with Arrow streaming",
+    version="2.0.0"
 )
 
 # Add CORS middleware for web clients
@@ -23,6 +23,7 @@ app.add_middleware(
 # Include routers
 app.include_router(health.router)
 app.include_router(pins.router)
+app.include_router(projects.router)  # New filesystem-based access
 app.include_router(database.router)
 app.include_router(query.router)
 app.include_router(metadata.router)

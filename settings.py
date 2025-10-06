@@ -10,6 +10,12 @@ class Settings(BaseSettings):
     # Development settings
     DEBUG: bool = False
 
+    # Data access mode: 'pin' (Posit Connect) or 'filesystem' (Dokku/direct)
+    DATA_MODE: str = 'filesystem'  # Default to filesystem for Dokku
+
+    # Filesystem data path (for Dokku storage mount)
+    DATA_PATH: str = '/storage/data'  # Dokku persistent storage mount point
+
     # Posit Connect will handle most environment configuration
     class Config:
         env_file = ".env"
