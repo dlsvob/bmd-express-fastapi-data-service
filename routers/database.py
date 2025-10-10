@@ -1,9 +1,83 @@
 from fastapi import APIRouter, HTTPException
-from typing import Dict, Any
+from typing import Dict, Any, List
 from services.db_service import db_service
+from services.filesystem_service import filesystem_service
 from models.responses import ConnectionInfo, TablesResponse, SchemaResponse
+import os
+import glob
 
 router = APIRouter(prefix="/connect", tags=["database"])
+
+@router.get("/available-databases")
+def get_available_databases():
+    """List all available .duckdb files in the data directory (non-recursive for performance)"""
+    data_path = filesystem_service.base_path
+
+    databases = []
+
+    # Only search immediate subdirectories and root for better performance
+    try:
+        # Search root directory
+        for file in glob.glob(os.path.join(data_path, "*.duckdb")):
+            if os.path.isfile(file):
+                file_stat = os.stat(file)
+                databases.append({
+                    "name": os.path.basename(file),
+                    "path": os.path.basename(file),
+                    "full_path": file,
+                    "size_bytes": file_stat.st_size,
+                    "modified": file_stat.st_mtime
+                })
+    except Exception as e:
+        print(f"Error scanning root directory: {e}")
+
+    return {
+        "databases": databases,
+        "count": len(databases),
+        "data_path": data_path
+    }
+
+@router.post("/database/{database_name}")
+def connect_to_database(database_name: str):
+    """Connect to a .duckdb file by name"""
+    data_path = filesystem_service.base_path
+    db_path = os.path.join(data_path, database_name)
+
+    if not os.path.exists(db_path):
+        raise HTTPException(404, f"Database file not found: {database_name}")
+
+    if not db_path.endswith('.duckdb'):
+        raise HTTPException(400, "File must be a .duckdb file")
+
+    # Use db_service to connect
+    import duckdb
+
+    # Close existing connection
+    if db_service.conn:
+        db_service.conn.close()
+
+    try:
+        db_service.conn = duckdb.connect(db_path, read_only=True)
+        db_service.current_project_name = database_name
+        db_service.current_pin_name = None
+        db_service.current_db_path = db_path
+        db_service.current_mode = 'filesystem_duckdb'
+        db_service.parquet_files = {}
+
+        # Get table info
+        tables_result = db_service.conn.execute("SHOW TABLES").fetchall()
+        table_count = len(tables_result)
+
+        return {
+            "connected": True,
+            "mode": "filesystem_duckdb",
+            "database_name": database_name,
+            "database_path": db_path,
+            "table_count": table_count,
+            "tables": [row[0] for row in tables_result[:10]]
+        }
+    except Exception as e:
+        raise HTTPException(500, f"Failed to connect to database: {str(e)}")
 
 @router.post("/pin/{pin_name:path}")
 def connect_to_pin(pin_name: str):
